@@ -35,7 +35,7 @@ if [ -z "$REPO_FULL" ]; then
   } || true)
 fi
 if [ -n "$REPO_FULL" ]; then
-  HAVE=$(gh label list -R "$REPO_FULL" --limit 100 2>/dev/null || true)
+  HAVE=$(gh label list -R "$REPO_FULL" --limit 100 --json name --jq '.[].name')   # 失败即非零（fail loud，禁吞成"全部缺失"）
   MISSING=""
   for l in todo in-progress done; do
     grep -qx "$l" <<<"$HAVE" || MISSING="$MISSING $l"
@@ -57,33 +57,49 @@ else
   echo "WARN: 无法确定目标仓库（无 origin remote）——跳过 label 预检"
 fi
 
-# 3. 落盘 <target>/ticketloop/（project.yml 已存在不覆盖，--force 才覆盖）
+# 3. 落盘 <target>/ticketloop/（缺省绝不覆盖已存在文件——含用户可能定制的手册与 LESSONS 账本；--force 才覆盖）
+install_file() { # <src> <dst>
+  if [ -f "$2" ] && [ "$FORCE" -ne 1 ]; then
+    echo "已存在，跳过: $2（--force 覆盖）"
+  else
+    cp "$1" "$2"
+  fi
+}
 mkdir -p "$TARGET/ticketloop/brief-templates" "$TARGET/ticketloop/scripts/gh"
-for f in WORKFLOW.md guardlist.md lessons-rules.md LESSONS.md agents-snippet.md appendix-examples.md; do
-  cp "$SRC/content/$f" "$TARGET/ticketloop/$f"
+for f in WORKFLOW.md guardlist.md lessons-rules.md LESSONS.md agents-snippet.md appendix-examples.md project.yml; do
+  install_file "$SRC/content/$f" "$TARGET/ticketloop/$f"
 done
-cp "$SRC/content/brief-templates/"*.md "$TARGET/ticketloop/brief-templates/"
-cp "$SRC/scripts/gh/"*.sh "$TARGET/ticketloop/scripts/gh/"
-chmod +x "$TARGET/ticketloop/scripts/gh/"*.sh
-if [ -f "$TARGET/ticketloop/project.yml" ] && [ "$FORCE" -ne 1 ]; then
-  echo "ticketloop/project.yml 已存在，跳过（--force 覆盖）"
-else
-  cp "$SRC/content/project.yml" "$TARGET/ticketloop/project.yml"
-fi
+for f in "$SRC/content/brief-templates/"*.md; do
+  install_file "$f" "$TARGET/ticketloop/brief-templates/$(basename "$f")"
+done
+for f in "$SRC/scripts/gh/"*.sh; do
+  install_file "$f" "$TARGET/ticketloop/scripts/gh/$(basename "$f")"
+done
+chmod +x "$TARGET/ticketloop/scripts/gh/"*.sh 2>/dev/null || true
 
 # 4. AGENTS.md 片段（标记包裹，幂等追加）
 if [ ! -f "$TARGET/AGENTS.md" ] || ! grep -q 'ticketloop:start' "$TARGET/AGENTS.md"; then
   { echo ""; cat "$SRC/content/agents-snippet.md"; } >> "$TARGET/AGENTS.md"
 fi
 
-# 5. 配置向导（逐问 build/test 命令，回车取模板缺省；写回 ticketloop/project.yml）
+# 5. 配置向导（逐问 build/test 命令，回车取模板缺省；纯 bash 写回——无 sed 注入面，macOS 兼容）
+yaml_escape() { local s="$1"; s=${s//\\/\\\\}; s=${s//\"/\\\"}; printf '%s' "$s"; }
+rewrite_key() { # <key> <value> <file>：重写 YAML 单行键
+  local tmp="$3.tmp" esc; esc=$(yaml_escape "$2")
+  while IFS= read -r line; do
+    case "$line" in
+      "$1":*) printf '%s: "%s"\n' "$1" "$esc" ;;
+      *) printf '%s\n' "$line" ;;
+    esac
+  done < "$3" > "$tmp" && mv "$tmp" "$3"
+}
 if [ "$SKIP_WIZARD" -eq 0 ]; then
   printf 'build_cmd [回车保留模板缺省]: '
   read -r v || v=""
-  if [ -n "$v" ]; then sed -i "s|^build_cmd: .*|build_cmd: \"$v\"|" "$TARGET/ticketloop/project.yml"; fi
+  if [ -n "$v" ]; then rewrite_key build_cmd "$v" "$TARGET/ticketloop/project.yml"; fi
   printf 'test_cmd（{filter} 占位符可用）[回车保留模板缺省]: '
   read -r v || v=""
-  if [ -n "$v" ]; then sed -i "s|^test_cmd: .*|test_cmd: \"$v\"|" "$TARGET/ticketloop/project.yml"; fi
+  if [ -n "$v" ]; then rewrite_key test_cmd "$v" "$TARGET/ticketloop/project.yml"; fi
 fi
 
 echo "ticketloop 已就绪：$TARGET/ticketloop/"

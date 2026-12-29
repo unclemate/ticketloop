@@ -36,7 +36,8 @@ case "$sub" in
   label)
     case "${1:-}" in
       create) exit 0 ;;
-      list) [ -f "$GH_MOCK_STATE/labels" ] && cat "$GH_MOCK_STATE/labels" || true ;;
+      list) [ -n "${GH_MOCK_LABEL_LIST_FAIL:-}" ] && { echo "mock gh: label list simulated failure" >&2; exit 1; }
+            [ -f "$GH_MOCK_STATE/labels" ] && cat "$GH_MOCK_STATE/labels" || true ;;
       *) exit 1 ;;
     esac ;;
   issue)
@@ -64,6 +65,7 @@ case "$sub" in
   pr)
     case "${1:-}" in
       view)
+        [ -n "${GH_MOCK_PR_VIEW_FAIL:-}" ] && { echo "mock gh: pr view simulated failure" >&2; exit 1; }
         num=""; mode=""
         while [ $# -gt 0 ]; do
           case "$1" in

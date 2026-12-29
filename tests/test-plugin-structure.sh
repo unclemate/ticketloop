@@ -33,4 +33,16 @@ hits=$(grep -rn 'tokenmt' content/ scripts/ commands/ skills/ README.md README.e
 [ -z "$hits" ] || fail "org hardcode found: $hits"
 PASS=$((PASS + 1)); echo "ok: no org hardcode in shipped files"
 
+# 6. 终审 C1：手册脚本/资产路径统一 <ticketloop>/ 前缀（裸 scripts/gh/ 在 B/A 形态均 127）
+WF=$(cat content/WORKFLOW.md)
+bare=$(echo "$WF" | grep -n 'scripts/gh/\|brief-templates/\|content/appendix-examples' | grep -v '<ticketloop>' || true)
+[ -z "$bare" ] || fail "C1: manual has un-prefixed asset paths: $bare"
+PASS=$((PASS + 1)); echo "ok: C1 manual paths all <ticketloop>/ prefixed"
+
+# 7. 终审 C2：feature 分支在阶段 3 前置创建（阶段 5 commit+push 前有分支可用）
+stage3=$(echo "$WF" | awk '/^### 阶段 3：/{f=1} /^### 阶段 3.5/{f=0} f')
+assert_contains "$stage3" "worktree" "C2 worktree created before spec/plan commit"
+stage7=$(echo "$WF" | awk '/^### 阶段 7：/{f=1} /^### 阶段 7.5/{f=0} f')
+assert_contains "$stage7" "复用" "C2 stage 7 reuses existing worktree"
+
 echo "$PASS checks passed"

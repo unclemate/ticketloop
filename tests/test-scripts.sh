@@ -56,6 +56,7 @@ assert_not_contains "$last_edit" "--remove-label" "fallback adds label only"
 # --- issue-close.sh ---
 
 new_case
+mkdir -p "$d/docs/superpowers/handoffs" && touch "$d/docs/superpowers/handoffs/issue5-cp1.md"
 assert_fail bash -c "cd '$d' && '$ROOT/scripts/gh/issue-close.sh' 5" "close without summary fails"
 
 new_case
@@ -107,5 +108,34 @@ new_case
 ( cd "$WORK/plain" && "$ROOT/scripts/gh/labels-setup.sh" -R other/repo ) >/dev/null
 L=$(cat "$GH_MOCK_LOG")
 assert_contains "$L" "-R other/repo" "flag value reaches gh through script"
+
+echo "$PASS checks passed"
+
+# --- 终审 I5/I6/I8 回归 ---
+
+# 12. I5：handoffs 目录不存在 = handoff 缺失 → fail loud（原 -d guard 漏洞）
+new_case
+d2=$(repo_fixture nohandoff "git@github.com:acme/app.git")
+assert_fail bash -c "cd '$d2' && '$ROOT/scripts/gh/issue-close.sh' 12 '$WORK/summary.md'" "no handoffs dir at all fails"
+
+# 13. I6：close 后 label 卫生失败 → 非零退出（禁静默成功）
+new_case
+touch "$GH_MOCK_STATE/edit-fail-once"
+echo OPEN > "$GH_MOCK_STATE/issue-13-state"
+assert_fail bash -c "cd '$d' && '$ROOT/scripts/gh/issue-close.sh' 13 '$WORK/summary.md'" "label hygiene failure fails loud"
+
+# 14. I6：已关闭单据重跑 → 幂等补做 label 卫生后退出 0
+new_case
+echo CLOSED > "$GH_MOCK_STATE/issue-14-state"
+mkdir -p "$d/docs/superpowers/handoffs" && touch "$d/docs/superpowers/handoffs/issue14-cp1.md"
+out=$( cd "$d" && "$ROOT/scripts/gh/issue-close.sh" 14 "$WORK/summary.md" )
+assert_contains "$(cat "$GH_MOCK_LOG")" "issue edit 14" "closed rerun still does label hygiene"
+assert_contains "$out" "closed" "closed rerun exits cleanly"
+
+# 15. I8：pr-watch 查询失败 → 非零退出 + 原因（禁永久静默轮询）
+new_case
+export GH_MOCK_PR_VIEW_FAIL=1
+assert_fail bash -c "cd '$d' && '$ROOT/scripts/gh/pr-watch.sh' 15 600" "pr-watch query failure fails loud"
+unset GH_MOCK_PR_VIEW_FAIL
 
 echo "$PASS checks passed"

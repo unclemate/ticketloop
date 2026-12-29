@@ -34,6 +34,8 @@
 
    会做 preflight（git/gh/鉴权）、label 预检创建、落盘 `ticketloop/`（手册+脚本+配置模板）、向 AGENTS.md 追加流程片段。**A 形态（Claude Code）可跳过本步直接用**，插件自带手册。
 
+   init.sh 参数：`--repo owner/repo`（覆盖 remote 探测）、`--skip-wizard`（非交互：跳过 build/test 问答与 label 创建确认，缺 label 仅 WARN）、`--force`（覆盖已存在文件——缺省重跑绝不覆盖，保护你对手册与 LESSONS 账本的本地修改）。
+
 ## 快速开始
 
 - Claude Code：对 agent 说 `/ticketloop <issue编号>`，或自然语言"开始 #12"（skill 自动匹配，可选增强）。

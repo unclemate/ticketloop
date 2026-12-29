@@ -59,3 +59,43 @@ printf 'todo\nin-progress\ndone\n' > "$GH_MOCK_STATE/labels"
 PASS=$((PASS + 1)); echo "ok: skip-wizard fully non-interactive"
 
 echo "$PASS checks passed"
+
+# 6. 终审 C3：重跑不覆盖用户手册与 LESSONS 账本（数据丢失防护）；--force 才覆盖
+new_case
+d=$(sandbox c3)
+( cd "$d" && printf 'y\n\n\n' | "$ROOT/init.sh" ) >/dev/null
+echo "用户定制" >> "$d/ticketloop/WORKFLOW.md"
+echo "Seen 证据" >> "$d/ticketloop/LESSONS.md"
+( cd "$d" && "$ROOT/init.sh" --skip-wizard < /dev/null ) >/dev/null
+assert_contains "$(cat "$d/ticketloop/WORKFLOW.md")" "用户定制" "rerun preserves manual edits"
+assert_contains "$(cat "$d/ticketloop/LESSONS.md")" "Seen 证据" "rerun preserves lessons ledger"
+( cd "$d" && "$ROOT/init.sh" --skip-wizard --force < /dev/null ) >/dev/null
+assert_not_contains "$(cat "$d/ticketloop/WORKFLOW.md")" "用户定制" "force overwrites"
+
+echo "$PASS checks passed"
+
+# 7. 终审 I7：向导接受管道/引号/& 输入（纯 bash 写回，无 sed 注入面，macOS 兼容）
+new_case
+d=$(sandbox i7)
+( cd "$d" && printf 'y\nmake build | tee build.log\necho "hi" & run {filter}\n' | "$ROOT/init.sh" ) >/dev/null
+BC=$(grep '^build_cmd:' "$d/ticketloop/project.yml")
+TC=$(grep '^test_cmd:' "$d/ticketloop/project.yml")
+assert_eq "$BC" 'build_cmd: "make build | tee build.log"' "I7 build_cmd literal pipe"
+assert_eq "$TC" 'test_cmd: "echo \"hi\" & run {filter}"' "I7 test_cmd yaml-escaped"
+
+# 8. 终审 I4：label 查询用 --json name（与真实 gh 输出解析匹配）
+new_case
+d=$(sandbox i4)
+printf 'todo\nin-progress\ndone\n' > "$GH_MOCK_STATE/labels"
+( cd "$d" && "$ROOT/init.sh" --skip-wizard < /dev/null ) >/dev/null
+assert_contains "$(cat "$GH_MOCK_LOG")" "--json name" "label list uses --json name"
+
+# 8b. label 查询失败 → fail loud（不吞成"全部缺失"）
+new_case
+d=$(sandbox i4fail)
+export GH_MOCK_LABEL_LIST_FAIL=1
+assert_fail bash -c "cd '$d' && '$ROOT/init.sh' --skip-wizard < /dev/null"
+unset GH_MOCK_LABEL_LIST_FAIL
+PASS=$((PASS + 1)); echo "ok: label list failure fails loud"
+
+echo "$PASS checks passed"

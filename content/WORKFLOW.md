@@ -6,7 +6,9 @@
 - **A 形态（Claude Code 插件）**：硬依赖 obra/superpowers 与 mattpocock-skills 中的部分 skill——手册标注 `[skill: xxx]` 处，skill 未暴露即 fail loud 呈异常 brief，禁静默回退。
 - **B 形态（AGENTS.md 通用）**：本手册自足——`[skill: xxx]` 处均内联了等价行为描述，无上游 skill 照常执行；装了则调用获得增强。
 
-**文档结构**：本手册 = 词汇 + 阶段序列（每阶段含执行四要素：输入/步骤/产出/失败处理）。文末附录 = P 铁律 + 命令速查 + 异常场景 + 性能惯例。配套文件：`brief-templates/`（CP brief 模板）、`guardlist.md`（确定性防护清单，执行前通读）、`lessons-rules.md` + `LESSONS.md`（教训账本）、`project.yml`（项目配置，仅 agent 阅读不解析）、`scripts/gh/`（状态流转脚本）。
+**文档结构**：本手册 = 词汇 + 阶段序列（每阶段含执行四要素：输入/步骤/产出/失败处理）。文末附录 = P 铁律 + 命令速查 + 异常场景 + 性能惯例。配套文件：`<ticketloop>/brief-templates/`（CP brief 模板）、`<ticketloop>/guardlist.md`（确定性防护清单，执行前通读）、`<ticketloop>/lessons-rules.md` + `<ticketloop>/LESSONS.md`（教训账本）、`<ticketloop>/project.yml`（项目配置，仅 agent 阅读不解析）、`<ticketloop>/scripts/gh/`（状态流转脚本）。
+
+**路径约定**：`<ticketloop>` 指流程资产根——**A 形态 = 插件根**（`${CLAUDE_PLUGIN_ROOT}`），**B 形态 = 项目内 `ticketloop/` 目录**（init.sh 落盘处）。手册中所有脚本与模板路径均相对该根调用；裸写 `scripts/gh/...` 在两种形态下都不可执行。
 
 ## 词汇
 
@@ -33,7 +35,7 @@
 
 - 读单据（`gh issue view <N> --json title,body,labels`）+ 相关代码（有结构化索引工具优先用索引，无则精准检索）。
 - [skill: brainstorming] 定方案。B 内联：必须人类裁决的开放问题，当场一次问一个 + 附推荐；方案以选项表呈现（每项含取舍与推荐），定稿后再动工。
-- 标签页语义化（可选模块，非阻塞）：`scripts/gh/pane-title.sh set "issue#NN <slug>"`（slug ≤12 字符语义浓缩，复用已有 spec 元数据头；无 tmux 时脚本提示人工手动改）。阶段 3 把 slug 落盘到 spec 元数据头。
+- 标签页语义化（可选模块，非阻塞）：`<ticketloop>/scripts/gh/pane-title.sh set "issue#NN <slug>"`（slug ≤12 字符语义浓缩，复用已有 spec 元数据头；无 tmux 时脚本提示人工手动改）。阶段 3 把 slug 落盘到 spec 元数据头。
 - 文档/API 溯源类取证可后台委派并行；产出入仓后直接喂 spec §1；主会话只消费综合后的文件。
 - **四要素**
   - 输入：issue 全文、相关代码与文档
@@ -48,8 +50,8 @@
 
 ### 阶段 2：更新单据状态（agent 自主）
 
-- 跑 `scripts/gh/issue-start.sh <N>`（已关则 reopen + 加 `in-progress` 移 `done`；幂等）。
-- label 首次使用前确认存在：init.sh 已预检创建；仍缺失 → `scripts/gh/labels-setup.sh` 补建后重跑。
+- 跑 `<ticketloop>/scripts/gh/issue-start.sh <N>`（已关则 reopen + 加 `in-progress` 移 `done`；幂等）。
+- label 首次使用前确认存在：init.sh 已预检创建；仍缺失 → `<ticketloop>/scripts/gh/labels-setup.sh` 补建后重跑。
 - 幂等无破坏性，agent 自主跑；脚本非零退出（fail loud）才升级人类。
 - **四要素**
   - 输入：issue 编号
@@ -59,7 +61,8 @@
 
 ### 阶段 3：写 spec
 
-- 路径 `docs/superpowers/specs/YYYY-MM-DD-issueNN-<slug>-design.md`。
+- **建 worktree（前置，先于任何产物落盘）**：`<repo>/.worktrees/feature-issue-NN-<slug>`，建完**立即**在其内 `git checkout -b feature/issue-NN-<slug>`（防 detached HEAD 丢 commit，guardlist #1）。spec/plan/实现全在此 worktree 内进行，阶段 5 的 commit+push 才有分支可用。
+- 路径 `docs/superpowers/specs/YYYY-MM-DD-issueNN-<slug>-design.md`（worktree 内）。
 - 结构：元数据头（工作项/类型/严重程度/日期/slug/基线 commit）→ §1 背景与根因（取证表格化）→ §2 决策表（`# | 决策点 | 备选 | 裁决 | 理由`）→ §3 核心设计（决策表化，叙述只留"为什么选这个不选那个"，实现细节归 plan）。
 - 阶段 1 生成的 slug 写入元数据头。
 - **四要素**
@@ -95,7 +98,7 @@
 
 ### CP1：spec checkpoint
 
-- 呈 brief（`brief-templates/cp1.md`），人类对每个 F/I/M finding 拍板"改 / 不改"。
+- 呈 brief（`<ticketloop>/brief-templates/cp1.md`），人类对每个 F/I/M finding 拍板"改 / 不改"。
 - 打回 → 回环阶段 3（循环内回环，非新 trigger）。
 - **handoff 落盘**：`docs/superpowers/handoffs/issueNN-cp1.md`（模型档位/已定稿文件清单/重载说明）。
 - **上下文压缩**（正向通过后）：A 形态 `/clear`，重载 = 本手册 + 定稿 spec + project.yml + handoff；B 形态：写 handoff 文件，新会话读手册 + spec + handoff 续跑。打回不压缩（保留取证助重写）。
@@ -126,13 +129,13 @@
 
 ### CP2：plan checkpoint
 
-- 呈 brief（`brief-templates/cp2.md`；跳过阶段 6 时省去审结论项），人类拍板。
+- 呈 brief（`<ticketloop>/brief-templates/cp2.md`；跳过阶段 6 时省去审结论项），人类拍板。
 - 打回 → 回环阶段 5。
 - handoff 落盘（`issueNN-cp2.md`）+ 上下文压缩同 CP1（A 形态 SDD 中途不 clear——保测试红绿/worktree 路径/分支防护史，CP3 前不 clear）。
 
 ### 阶段 7：实现
 
-- **建 worktree**：`<repo>/.worktrees/<feature>`，建完**立即** `git checkout -b feature/issue-NN-<slug>`（防 detached HEAD 丢 commit，guardlist #1）。
+- **进入阶段 3 已建的 worktree 并复用**（不再新建；意外丢失则按 guardlist #1 重建同名分支，reflog 找回 commit）。
 - **测试基线快照**（改动前）：范围 = plan Files 点名模块；跑 project.yml `test_cmd` + filter，**命中 0 必须 fail loud**（防假基线）；失败清单存 `<worktree>/.baseline-failures.txt`；**快照先于任何代码改动**（guardlist #4）。
 - **执行**：[skill: implement] 主会话内联逐 task；task 触及 ≥5 文件时保留 subagent 隔离执行。B 内联：逐 task TDD——红（先写失败测试，watch it fail）→ 绿（最小实现）→ 重构 → 全绿自动进下一个，不每 task 停下问人。
 - **分支防护**（guardlist #2/#3/#10）：
@@ -144,7 +147,7 @@
   - 输入：定稿 plan + worktree + 基线快照
   - 步骤：逐 task 红→绿→重构→commit→push
   - 产出：全部 task 完成、全绿、已 push 的 feature 分支
-  - 失败处理：测试卡住/分支污染 → escalation brief（`brief-templates/escalation.md`）升级
+  - 失败处理：测试卡住/分支污染 → escalation brief（`<ticketloop>/brief-templates/escalation.md`）升级
 
 ### 阶段 7.5：e2e 用例开发与测试（条件子步骤）
 
@@ -184,14 +187,14 @@
 
 ### CP3：合并前最终确认
 
-- 呈 brief（`brief-templates/cp3.md`），人类拍板"可合并"。
+- 呈 brief（`<ticketloop>/brief-templates/cp3.md`），人类拍板"可合并"。
 
 ### 阶段 10：push + PR（CP3 授权后 agent 自主）
 
 - push feature 分支 + 建 PR（[skill: pr] 生成 body；B 内联：body 含硬性段落——TL;DR / 改动摘要 / 测试状态 / **`## 配套关系`**（单仓写"无配套方"也要有此段）/ 衍生 follow-up）。
-- 建完即跑 `scripts/gh/pr-body-check.sh <N>`，缺「## 配套关系」段补了再跑，非零退出不进合并等待。
+- 建完即跑 `<ticketloop>/scripts/gh/pr-body-check.sh <N>`，缺「## 配套关系」段补了再跑，非零退出不进合并等待。
 - **Loop A（合并哨兵）双形态**：
-  - A 形态：`/loop dynamic` 每 20 分钟 `gh pr view <N> --json state` 探测（首次立即做一次，不等周期）；state=MERGED → 停止，接手阶段 11。或用 `scripts/gh/pr-watch.sh <N> [间隔秒]` 阻塞轮询。
+  - A 形态：`/loop dynamic` 每 20 分钟 `gh pr view <N> --json state` 探测（首次立即做一次，不等周期）；state=MERGED → 停止，接手阶段 11。或用 `<ticketloop>/scripts/gh/pr-watch.sh <N> [间隔秒]` 阻塞轮询。
   - B 形态：人工回会话通知"已合并，收尾"。
 - 会话中断哨兵失联 → 人工兜底通知，接手阶段 11。
 - **四要素**
@@ -214,8 +217,8 @@
   1. **先跑结构化复盘**（[skill: retro]；B 内联三问：本单踩了什么新坑 / 已有条目哪些 Seen+1 / 哪些坑可机械化成防护），再生成关单摘要 = CP3 浓缩版（TL;DR + 改动摘要 + 合入 main 的 commit id + 衍生 follow-up）。**素材复用 retro 产出，不二次总结**。复盘若有模型档位回扫（哪些人类消息该升档），候选记入 project.yml 相邻 notes 或 follow-up。
   2. 验证分支 HEAD 已合入 main（同步骤 0 双确认），未过 fail loud 停下。
   3. 摘要写临时文件（如 `/tmp/summary-issue<N>.md`）。
-  4. 跑 `scripts/gh/issue-close.sh <N> <摘要文件>`（回写评论 + close + `done` label；幂等）。
-  5. worktree 清理 + 删基线快照 + 删临时摘要文件 + 标签页复位（`scripts/gh/pane-title.sh reset`，可选模块）。
+  4. 跑 `<ticketloop>/scripts/gh/issue-close.sh <N> <摘要文件>`（回写评论 + close + `done` label；幂等）。
+  5. worktree 清理 + 删基线快照 + 删临时摘要文件 + 标签页复位（`<ticketloop>/scripts/gh/pane-title.sh reset`，可选模块）。
   6. **教训入册核对**（`lessons-rules.md`）：候选已在阶段 5/9 随 PR commit（CP3 已拍板），此步仅核对——复盘若再暴露 PR 未覆盖的新坑，记入下一单据或补 PR；重复条目 Seen +1 更新日期同批 commit；Seen ≥3 在复盘时毕业进 guardlist。
 - **四要素**
   - 输入：MERGED 确认 + CP3 brief + retro 产出
@@ -253,7 +256,7 @@ git push -u origin HEAD:<feature>      # P3，commit 后必推
 ### PR 创建（阶段 10）
 ```bash
 gh pr create --title "<标题 ≤70 字符>" --body-file <md>
-scripts/gh/pr-body-check.sh <N>        # 缺「## 配套关系」段非零退出
+<ticketloop>/scripts/gh/pr-body-check.sh <N>        # 缺「## 配套关系」段非零退出
 ```
 body 硬性段落：TL;DR / 改动摘要 / 测试状态 / **`## 配套关系`**（单仓写"无配套方"）/ 衍生 follow-up。
 
@@ -318,6 +321,5 @@ gh issue create --title "[遗留] ..." --body-file <md> --label bug      # 或 -
 ## 四、性能与惯例附录
 
 - **共享构建缓存**：worktree 内构建可复用主 checkout 的缓存目录（如 Rust 的 `CARGO_TARGET_DIR`、等价语言机制），产物按指纹隔离无正确性污染；代价是同目录并发构建串行与磁盘累积（定期清理）。
-- **项目惯例教训**：语言/框架特有陷阱压缩版见 `content/appendix-examples.md`（源自 tokenhub 实战，惯例参考非通用防护）。
+- **项目惯例教训**：语言/框架特有陷阱压缩版见 `<ticketloop>/appendix-examples.md`（源自 tokenhub 实战，惯例参考非通用防护）。
 - **e2e 端口等环境参数**：进 `project.yml`（如 `e2e_port`），不硬编码进手册。
-
