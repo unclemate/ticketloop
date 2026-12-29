@@ -225,4 +225,99 @@
 
 ---
 
-> 附录（P 铁律 / 命令速查 / 异常场景 / 性能与惯例）见下文。
+# 附录
+
+## 一、不可协商原则层（P 铁律）
+
+- **P1 worktree 就近**：worktree 建在 `<repo>/.worktrees/<feature>`，建完立即在其内建同名 feature 分支。单仓项目与上游工具默认一致，无覆盖需求。
+- **P3 commit 先 push**：子仓/本仓 commit 后**必须立即 push 到 remote**——worktree 删除即丢未 push commit，push 是唯一的防丢线。逐 task 执行，不等收尾。
+- **P5 两道 review 前置于合并请求**：**创建 PR / 请求合并前**必须完成两道 review（阶段 8 每任务 Standards 单轴 + 阶段 9 whole-branch 双轴）。逐 task push（P3）不违反本条——两道 review 把守的是"进 PR"这道门，不是"上远端"。
+- **P2 同名分支配套**（多子项目仓协调，本 v1 不交付）：跨仓 feature 用同名 feature 分支 + 配套 PR，靠单据 issue 对齐。见 `extensions/multi-repo.md`。
+
+## 二、命令速查（按阶段组织）
+
+### 建 worktree + feature 分支（阶段 7）
+```bash
+git worktree add .worktrees/feature-issue-NN-<slug>
+cd .worktrees/feature-issue-NN-<slug> && git checkout -b feature/issue-NN-<slug>
+```
+
+### commit + push（阶段 7，逐 task）
+```bash
+git rev-parse --abbrev-ref HEAD        # 校验 = feature 分支（guardlist #2）
+git add <本 task Files 点名文件> && git commit -m "feat: ..."
+git show --stat                        # 校验清单只含点名文件（guardlist #10）
+git push -u origin HEAD:<feature>      # P3，commit 后必推
+```
+
+### PR 创建（阶段 10）
+```bash
+gh pr create --title "<标题 ≤70 字符>" --body-file <md>
+scripts/gh/pr-body-check.sh <N>        # 缺「## 配套关系」段非零退出
+```
+body 硬性段落：TL;DR / 改动摘要 / 测试状态 / **`## 配套关系`**（单仓写"无配套方"）/ 衍生 follow-up。
+
+### 合并后清理（阶段 11，双确认后才删）
+```bash
+gh pr view <N> --json state,mergeCommit          # state=MERGED，取 mergeCommit.oid
+git fetch origin --force
+git diff <feature> <mergeCommit.oid> --stat      # 为空才动手（guardlist #9）
+git worktree remove .worktrees/<feature> && git worktree prune
+rm -f .baseline-failures.txt /tmp/summary-issue<N>.md
+```
+
+### follow-up 建单（阶段 10.5，人类批准后）
+```bash
+gh issue create --title "[遗留] ..." --body-file <md> --label bug      # 或 --label enhancement
+```
+
+### 状态流转脚本（阶段 2/10/11）
+| 脚本 | 用法 | 作用 |
+|---|---|---|
+| `issue-start.sh <N>` | 阶段 2 | reopen + in-progress（幂等） |
+| `pr-body-check.sh <N>` | 阶段 10 | PR body 配套段校验 |
+| `pr-watch.sh <N> [秒]` | 阶段 10 | 合并哨兵阻塞轮询 |
+| `issue-close.sh <N> <摘要>` | 阶段 11 | 评论 + close + done（幂等） |
+| `labels-setup.sh [label...]` | init/补建 | 幂等建 label（缺省 todo/in-progress/done） |
+| `pane-title.sh set/reset` | 阶段 1/11 | 标签页标题（可选模块，fail-soft） |
+
+均支持首参 `-R owner/repo` 覆盖（缺省从 `git remote get-url origin` 探测）。
+
+## 三、异常场景
+
+### 异常 1 — 脏状态残留
+- 现象：`git status --short` 有未提交改动，建 worktree 前未清理。
+- 规则（强制自检）：建 worktree 前必跑 `git status --short`；发现脏状态**停止**，先 stash/commit/清理，不带脏状态进 worktree。
+
+### 异常 3 — PR review 反馈需修订
+- 规则：回 worktree 改 → 重走 commit+push（P3）→ 同分支 push 自动更新 PR → 通知人类重新 review。**不重建 worktree、不改分支名**。
+
+### 异常 4 — merge 冲突
+- 本地 sync main 冲突：冲突解决是语言任务不脚本化，人工解决后 `git add . && git merge --continue`。
+- PR 远端冲突（main 已变不可直接合）：回 worktree `git fetch origin main && git rebase origin/main`（或 merge）解决 → 重走 P3 push → PR 自动更新 → 通知重新 review。不重建 worktree、不改分支名。
+
+### 异常 5 — 删 worktree 前未确认已合并
+- 规则：清理前双确认（PR state=MERGED 取 mergeCommit.oid + 内容 diff 为空）任一未过 → **停止不删**，排查分支为何未合入（P3 未执行？PR 未合并？），修复后重跑验证。
+
+### 异常 6 — 会话中断恢复
+- 检测：重进 worktree 后 ①`git status --short` 查未提交 ②`git log --oneline -3` 看最近 commit ③`git rev-parse HEAD` vs `git rev-parse @{u}`（或 `git ls-remote origin <feature>`）比对是否已 push。
+- 恢复：未提交 → 评估 commit 或 stash；未 push → 立即 `git push -u origin HEAD:<feature>`；确认齐后继续。
+- 预防：逐 task commit+push（P3）缩短中断窗口。
+
+### 异常 7 — worktree 建立中途失败
+- 现象：worktree add 成功但后续（基线测试等）失败，留半成品。
+- 规则：未 push 任何 commit，无丢失包袱——`git worktree list` 确认路径 → `git worktree remove` + `prune` → 排查原因重跑。
+
+### 异常 8 — push 被远端拒绝
+- 现象：push 报 non-fast-forward（远端被重写/被删/权限变更）。
+- 规则：`git fetch origin <feature>` 比对 → 远端被重写时人工评估 rebase 后重推 → **不自动 `--force`**（force 覆盖他人工作，必须人类确认）→ 远端分支被删则重建 `git push -u origin HEAD:<feature>`。
+
+### 异常 9 — gh 鉴权过期
+- 处理：`gh auth login` 重新鉴权 → 重试原命令。预防：会话恢复后、到推送阶段前先 `gh auth status` 探测（init.sh 与异常 9 同源）。
+
+## 四、性能与惯例附录
+
+- **共享构建缓存**：worktree 内构建可复用主 checkout 的缓存目录（如 Rust 的 `CARGO_TARGET_DIR`、等价语言机制），产物按指纹隔离无正确性污染；代价是同目录并发构建串行与磁盘累积（定期清理）。
+- **项目惯例教训**：语言/框架特有陷阱压缩版见 `content/appendix-examples.md`（源自 tokenhub 实战，惯例参考非通用防护）。
+- **e2e 端口等环境参数**：进 `project.yml`（如 `e2e_port`），不硬编码进手册。
+
