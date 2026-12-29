@@ -1,0 +1,6 @@
+{
+  "name": "ticketloop",
+  "version": "0.1.0",
+  "description": "单据驱动的 AI 结对开发循环：issue → spec → plan → TDD 实现 → 双道 review → PR → 关单复盘，附 LESSONS 教训账本",
+  "license": "MIT"
+}
