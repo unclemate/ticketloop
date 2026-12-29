@@ -1,0 +1,8 @@
+# ticketloop 项目配置（最小示例：Node 项目，npm）
+# 消费边界与 test_cmd 契约见模板 content/project.yml 注释。
+
+build_cmd: "npm run build"
+test_cmd: "npx vitest run {filter}"
+test_filter_syntax: "空格分隔的测试文件路径，如 tests/billing.test.ts"
+worktree_policy: "near"
+spec_plan_root: "docs/superpowers"

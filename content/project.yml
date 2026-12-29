@@ -1,0 +1,31 @@
+# ticketloop 项目配置
+# ⚠️ 消费边界：本文件仅供 agent 阅读，脚本不解析（init 向导写入，之后人工/agent 改）。
+# 写 test_cmd 时须满足最小契约（防假基线）：
+#   1. 命令执行失败与测试失败可区分（退出码语义明确）
+#   2. 失败清单机器可提取（写入基线快照文件）
+#   3. filter 命中 0 必须报错，禁静默空跑
+#   4. 改动前后同命令同 scope 比对
+#   5. 基线快照先于任何代码改动
+
+# 构建命令（阶段 7 fixture / 发布前用）
+build_cmd: "make build"
+
+# 测试命令模板。{filter} 占位符会被替换为逗号分隔的模块/文件过滤串；
+# 不支持过滤的项目写死全量命令并接受较慢的基线/验证跑。
+test_cmd: "make test FILTER={filter}"
+test_filter_syntax: "逗号分隔的模块路径段，如 src/billing/ → billing::"
+
+# worktree 策略：就近（默认，<repo>/.worktrees/<feature>）| 禁用（小仓直接 feature 分支）
+worktree_policy: "near"
+
+# spec/plan/handoffs 根目录（沿用约定即可不改）
+spec_plan_root: "docs/superpowers"
+
+# 审查模型（可选）：spec/plan/whole-branch 审查用的强模型；缺省沿用会话当前模型
+# review_model: "fable"
+
+# e2e 固定端口（可选，避免跨会话竞争）
+# e2e_port: 9286
+
+# repo 覆盖（可选）：缺省从 git remote get-url origin 探测 owner/name，多 remote 时显式指定
+# repo: "owner/name"
