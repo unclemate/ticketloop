@@ -4,7 +4,7 @@
 # 供 Monitor/until 循环使用；每次 stdout 行 = 一次通知事件。
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
-resolve_repo "${1:-}"; shift "$SHIFTED"
+resolve_repo "$@"; shift "$SHIFTED"
 num=${1:?用法: pr-watch.sh [-R owner/repo] <pr号> [间隔秒]}
 interval=${2:-600}
 

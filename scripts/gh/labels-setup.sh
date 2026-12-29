@@ -3,7 +3,7 @@
 # 用法: labels-setup.sh [-R owner/repo] [label...]
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
-resolve_repo "${1:-}"; shift "$SHIFTED"
+resolve_repo "$@"; shift "$SHIFTED"
 LABELS=("$@")
 [ ${#LABELS[@]} -eq 0 ] && LABELS=(todo in-progress done)
 for l in "${LABELS[@]}"; do

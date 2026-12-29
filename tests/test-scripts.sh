@@ -102,4 +102,10 @@ assert_eq "$n" "6" "default label set created on both runs (3 x 2)"
 noinforce=$(printf '%s\n' "$creates" | grep -vc -- '--force' || true)
 assert_eq "$noinforce" "0" "every label create is idempotent (--force)"
 
+# 11. 脚本带 -R flag 调用（非 git 目录也不探测 remote）——flag 值必须传到 resolve_repo
+new_case
+( cd "$WORK/plain" && "$ROOT/scripts/gh/labels-setup.sh" -R other/repo ) >/dev/null
+L=$(cat "$GH_MOCK_LOG")
+assert_contains "$L" "-R other/repo" "flag value reaches gh through script"
+
 echo "$PASS checks passed"

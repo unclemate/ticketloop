@@ -3,7 +3,7 @@
 # 用法: issue-start.sh [-R owner/repo] <issue-number>
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
-resolve_repo "${1:-}"; shift "$SHIFTED"
+resolve_repo "$@"; shift "$SHIFTED"
 N="${1:?用法: issue-start.sh [-R owner/repo] <issue-number>}"
 command -v gh >/dev/null || { echo "gh CLI 未安装" >&2; exit 1; }
 STATE=$(gh issue view "$N" -R "$REPO_FULL" --json state -q .state)

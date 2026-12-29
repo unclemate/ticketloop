@@ -3,7 +3,7 @@
 # 用法: pr-body-check.sh [-R owner/repo] <pr-number>
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
-resolve_repo "${1:-}"; shift "$SHIFTED"
+resolve_repo "$@"; shift "$SHIFTED"
 N="${1:?用法: pr-body-check.sh [-R owner/repo] <pr-number>}"
 BODY=$(gh pr view "$N" -R "$REPO_FULL" --json body -q .body)
 if ! grep -q '^## 配套关系' <<<"$BODY"; then

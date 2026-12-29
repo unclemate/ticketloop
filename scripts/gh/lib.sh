@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # ticketloop gh 脚本公共库：目标仓库探测（去组织化，spec C3）。
-# resolve_repo <首参>：
+# resolve_repo [args...]（调用方整组 "$@" 传入）：
 #   首参 = "-R owner/repo" / "--repo owner/repo" → 直接采用，SHIFTED=2（调用方 shift $SHIFTED 消费）
-#   首参为空 → 从 git remote get-url origin 探测，SHIFTED=0
-#   其余 → fail loud
+#   无参或首参非 flag（如 issue 号）→ 从 git remote get-url origin 探测，SHIFTED=0
 # 失败一律 stderr + exit 1（不静默回退）。
 
 resolve_repo() {

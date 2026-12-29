@@ -4,7 +4,7 @@
 # handoff 缺失时 fail loud；确认无 handoff 收尾须 ALLOW_NO_HANDOFF=1 显式绕过
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
-resolve_repo "${1:-}"; shift "$SHIFTED"
+resolve_repo "$@"; shift "$SHIFTED"
 N="${1:?用法: issue-close.sh [-R owner/repo] <issue-number> [摘要文件]}"
 SUMMARY_FILE="${2:-}"
 
