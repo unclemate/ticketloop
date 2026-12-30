@@ -2,7 +2,7 @@
 
 单据驱动的 AI 结对开发循环：从一个 GitHub issue 出发，走完 **brainstorm → spec → plan → TDD 实现 → 双道 review → PR → 关单复盘** 的完整闭环，人类只在三个 checkpoint 拍板，其余阶段 agent 自主推进。
 
-配套 **LESSONS 教训账本**（证据计数 → 毕业成机器检查）与**确定性防护清单**（该用代码的不用模型判断），让流程随实战越用越硬。
+配套 **LESSONS 教训账本**（证据计数 → 毕业成机器检查）与**确定性防护清单**（该用代码的不用模型判断）。
 
 ## 为什么是 ticketloop
 
@@ -75,4 +75,4 @@ ticketloop/
 
 ## License
 
-MIT。致谢：流程方法论提炼自 [tokenhub](https://github.com/unclemate/tokenhub)（reference implementation）；部分执行骨架基于 [obra/superpowers](https://github.com/obra/superpowers) 与 [mattpocock-skills](https://github.com/mattpocock/mattpocock-skills)（均为 MIT）。
+MIT。致谢：执行骨架基于 [obra/superpowers](https://github.com/obra/superpowers) 与 [mattpocock-skills](https://github.com/mattpocock/mattpocock-skills)（均为 MIT）。
