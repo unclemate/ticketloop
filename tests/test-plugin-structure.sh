@@ -28,8 +28,8 @@ PASS=$((PASS + 2)); echo "ok: skill frontmatter (name+description)"
 [ -f content/WORKFLOW.md ] || fail "content/WORKFLOW.md missing at plugin root"
 PASS=$((PASS + 1)); echo "ok: manual bundled at plugin root"
 
-# 5. 去 org 化（出货文件；docs/superpowers/ 为内部 spec/plan 元文档，排除）
-hits=$(grep -rn 'tokenmt' content/ scripts/ commands/ skills/ README.md README.en.md docs/comparison.md docs/faq.md docs/migration-from-tokenhub.md extensions/ examples/ 2>/dev/null || true)
+# 5. 去 org 化（出货文件）
+hits=$(grep -rn 'tokenmt' content/ scripts/ commands/ skills/ README.md README.en.md extensions/ examples/ 2>/dev/null || true)
 [ -z "$hits" ] || fail "org hardcode found: $hits"
 PASS=$((PASS + 1)); echo "ok: no org hardcode in shipped files"
 

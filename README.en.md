@@ -28,7 +28,7 @@ Bash + Git + gh CLI (authenticated). `init.sh` on Windows requires WSL or Git Ba
 
 ## Docs
 
-Full documentation is in Chinese: see [README.md](README.md). Comparison with spec-kit / BMAD / superpowers: [docs/comparison.md](docs/comparison.md). FAQ: [docs/faq.md](docs/faq.md).
+Full documentation is in Chinese: see [README.md](README.md).
 
 ## License
 
